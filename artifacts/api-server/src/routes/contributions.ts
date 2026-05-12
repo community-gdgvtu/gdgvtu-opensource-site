@@ -11,6 +11,7 @@ import {
   ReviewContributionResponse,
 } from "@workspace/api-zod";
 import { randomUUID } from "crypto";
+import { sendContributionReviewEmail } from "../lib/email";
 
 const router = Router();
 
@@ -129,6 +130,21 @@ router.post("/contributions/:id/review", requireAuth, requireRole("mentor", "adm
   }
 
   const enriched = await enrichContribution(updated!);
+
+  // Fire-and-forget email notification to student
+  const [student] = await db.select().from(usersTable).where(eq(usersTable.id, existing.studentId));
+  if (student?.email) {
+    sendContributionReviewEmail(
+      student.email,
+      student.name ?? "Student",
+      existing.title,
+      enriched.projectTitle ?? "the project",
+      parsed.data.status,
+      parsed.data.pointsAwarded ?? null,
+      parsed.data.reviewNote ?? null,
+    ).catch(() => {});
+  }
+
   res.json(ReviewContributionResponse.parse(enriched));
 });
 

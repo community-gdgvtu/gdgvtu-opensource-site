@@ -4,6 +4,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/lib/auth-context";
 import { Navbar } from "@/components/layout/navbar";
+import { Footer } from "@/components/layout/footer";
 import Home from "@/pages/home";
 import Login from "@/pages/login";
 import Projects from "@/pages/projects";
@@ -13,6 +14,10 @@ import Leaderboard from "@/pages/leaderboard";
 import Dashboard from "@/pages/dashboard";
 import Profile from "@/pages/profile";
 import Contribute from "@/pages/contribute";
+import Terms from "@/pages/terms";
+import Privacy from "@/pages/privacy";
+import CodeOfConduct from "@/pages/code-of-conduct";
+import FAQ from "@/pages/faq";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient({
@@ -25,6 +30,7 @@ const queryClient = new QueryClient({
 });
 
 const NO_NAVBAR_PATHS = ["/login"];
+const NO_FOOTER_PATHS = ["/login", "/dashboard", "/profile"];
 
 function AppRoutes() {
   return (
@@ -38,6 +44,10 @@ function AppRoutes() {
       <Route path="/dashboard" component={Dashboard} />
       <Route path="/dashboard/contribute" component={Contribute} />
       <Route path="/profile" component={Profile} />
+      <Route path="/terms" component={Terms} />
+      <Route path="/privacy" component={Privacy} />
+      <Route path="/code-of-conduct" component={CodeOfConduct} />
+      <Route path="/faq" component={FAQ} />
       <Route component={NotFound} />
     </Switch>
   );
@@ -47,12 +57,19 @@ function LayoutWrapper() {
   const path = window.location.pathname;
   const base = import.meta.env.BASE_URL.replace(/\/$/, "");
   const relativePath = base ? path.replace(base, "") : path;
-  const showNavbar = !NO_NAVBAR_PATHS.some((p) => relativePath === p || relativePath.startsWith(p + "/"));
+
+  const showNavbar = !NO_NAVBAR_PATHS.some(
+    (p) => relativePath === p || relativePath.startsWith(p + "/"),
+  );
+  const showFooter = !NO_FOOTER_PATHS.some(
+    (p) => relativePath === p || relativePath.startsWith(p + "/"),
+  );
 
   return (
     <>
       {showNavbar && <Navbar />}
       <AppRoutes />
+      {showFooter && <Footer />}
     </>
   );
 }

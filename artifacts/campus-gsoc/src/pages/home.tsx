@@ -5,7 +5,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { useListProjects, useGetProgramConfig } from "@workspace/api-client-react";
 import { useAuthContext } from "@/lib/auth-context";
 import {
-  Code2,
   Trophy,
   Users,
   Calendar,
@@ -14,6 +13,7 @@ import {
   GitPullRequest,
   Building2,
   Zap,
+  Code2,
 } from "lucide-react";
 
 const COLORS = ["text-blue-600", "text-red-500", "text-yellow-500", "text-green-600"];
@@ -185,16 +185,6 @@ export default function Home() {
         </section>
       )}
 
-      {/* Footer */}
-      <footer className="border-t py-10 px-4 bg-white">
-        <div className="max-w-5xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <Code2 className="w-5 h-5 text-primary" />
-            <span className="font-semibold text-foreground">Campus Summer of Code 2026</span>
-          </div>
-          <p className="text-sm text-muted-foreground">Organized by GDG On Campus · Inspired by Google Summer of Code</p>
-        </div>
-      </footer>
     </div>
   );
 }

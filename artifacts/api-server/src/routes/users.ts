@@ -11,6 +11,7 @@ import {
   GetUserStatsResponse,
 } from "@workspace/api-zod";
 import { randomUUID } from "crypto";
+import { sendWelcomeEmail } from "../lib/email";
 
 const router = Router();
 
@@ -41,6 +42,11 @@ router.post("/users", async (req, res): Promise<void> => {
       skills: [],
     })
     .returning();
+
+  // Fire-and-forget welcome email for new users
+  if (user.email) {
+    sendWelcomeEmail(user.email, user.name ?? "there").catch(() => {});
+  }
 
   res.status(201).json(user);
 });

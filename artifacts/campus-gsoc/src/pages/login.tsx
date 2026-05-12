@@ -70,7 +70,10 @@ export default function Login() {
             </Button>
 
             <div className="mt-6 pt-6 border-t text-center text-xs text-muted-foreground">
-              By continuing, you agree to participate in the CSoC 2026 program.
+              By continuing, you agree to our{" "}
+              <a href="/terms" className="underline hover:text-foreground transition-colors">Terms of Service</a>
+              {" "}and{" "}
+              <a href="/privacy" className="underline hover:text-foreground transition-colors">Privacy Policy</a>.
               <br />
               The program runs <strong>June 1 – September 30, 2026</strong>.
             </div>

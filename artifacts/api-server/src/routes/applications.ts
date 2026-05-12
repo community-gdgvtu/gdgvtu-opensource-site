@@ -12,6 +12,7 @@ import {
   WithdrawApplicationResponse,
 } from "@workspace/api-zod";
 import { randomUUID } from "crypto";
+import { sendApplicationStatusEmail } from "../lib/email";
 
 const router = Router();
 
@@ -128,6 +129,21 @@ router.patch("/applications/:id", requireAuth, requireRole("mentor", "admin"), a
   }
 
   const enriched = await enrichApplication(updated);
+
+  // Fire-and-forget email notification to student
+  if (parsed.data.status) {
+    const [student] = await db.select().from(usersTable).where(eq(usersTable.id, updated.studentId));
+    if (student?.email) {
+      sendApplicationStatusEmail(
+        student.email,
+        student.name ?? "Student",
+        enriched.projectTitle ?? "the project",
+        parsed.data.status,
+        parsed.data.reviewNote ?? null,
+      ).catch(() => {});
+    }
+  }
+
   res.json(UpdateApplicationResponse.parse(enriched));
 });
 
