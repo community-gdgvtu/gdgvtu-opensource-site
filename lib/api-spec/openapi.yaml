@@ -3,20 +3,38 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Campus Summer of Code API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: users
+    description: User profile operations
+  - name: organizations
+    description: Organization management
+  - name: projects
+    description: Project management
+  - name: applications
+    description: Application management
+  - name: contributions
+    description: Contribution tracking
+  - name: points
+    description: Points and leaderboard
+  - name: github
+    description: GitHub integration
+  - name: admin
+    description: Admin operations
+  - name: files
+    description: File upload management
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +42,1425 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # ─── USERS ───────────────────────────────────────────────────────────────
+  /users/me:
+    get:
+      operationId: getMe
+      tags: [users]
+      summary: Get current user profile
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateMe
+      tags: [users]
+      summary: Update current user profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserUpdate"
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /users:
+    post:
+      operationId: createUser
+      tags: [users]
+      summary: Register / upsert user after Firebase auth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserInput"
+      responses:
+        "201":
+          description: Created user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /users/{id}:
+    get:
+      operationId: getUserById
+      tags: [users]
+      summary: Get user by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: User
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "404":
+          description: Not found
+
+  /users/{id}/stats:
+    get:
+      operationId: getUserStats
+      tags: [users]
+      summary: Get user statistics (points, contributions, rank)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: User stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserStats"
+
+  # ─── ORGANIZATIONS ────────────────────────────────────────────────────────
+  /organizations:
+    get:
+      operationId: listOrganizations
+      tags: [organizations]
+      summary: List organizations
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, approved, rejected]
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of organizations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Organization"
+    post:
+      operationId: createOrganization
+      tags: [organizations]
+      summary: Create organization (mentor role)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrganizationInput"
+      responses:
+        "201":
+          description: Created organization
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Organization"
+
+  /organizations/{id}:
+    get:
+      operationId: getOrganization
+      tags: [organizations]
+      summary: Get organization by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Organization
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Organization"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateOrganization
+      tags: [organizations]
+      summary: Update organization
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrganizationUpdate"
+      responses:
+        "200":
+          description: Updated organization
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Organization"
+
+  /organizations/{id}/approve:
+    post:
+      operationId: approveOrganization
+      tags: [organizations]
+      summary: Approve or reject an organization (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApprovalAction"
+      responses:
+        "200":
+          description: Updated organization
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Organization"
+
+  # ─── PROJECTS ─────────────────────────────────────────────────────────────
+  /projects:
+    get:
+      operationId: listProjects
+      tags: [projects]
+      summary: List projects with optional filters
+      parameters:
+        - name: orgId
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [open, closed, draft]
+        - name: difficulty
+          in: query
+          schema:
+            type: string
+            enum: [easy, medium, hard]
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: tag
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of projects
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Project"
+    post:
+      operationId: createProject
+      tags: [projects]
+      summary: Create project (mentor role)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectInput"
+      responses:
+        "201":
+          description: Created project
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+
+  /projects/{id}:
+    get:
+      operationId: getProject
+      tags: [projects]
+      summary: Get project by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Project
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateProject
+      tags: [projects]
+      summary: Update project
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectUpdate"
+      responses:
+        "200":
+          description: Updated project
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+    delete:
+      operationId: deleteProject
+      tags: [projects]
+      summary: Delete project (admin or owning mentor)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
+
+  /projects/{id}/featured:
+    post:
+      operationId: toggleProjectFeatured
+      tags: [projects]
+      summary: Toggle featured status (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Updated project
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+
+  # ─── APPLICATIONS ─────────────────────────────────────────────────────────
+  /applications:
+    get:
+      operationId: listApplications
+      tags: [applications]
+      summary: List applications (filtered by role)
+      parameters:
+        - name: projectId
+          in: query
+          schema:
+            type: string
+        - name: studentId
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, under_review, accepted, rejected, withdrawn]
+      responses:
+        "200":
+          description: List of applications
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Application"
+    post:
+      operationId: createApplication
+      tags: [applications]
+      summary: Submit application (student)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApplicationInput"
+      responses:
+        "201":
+          description: Created application
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Application"
+
+  /applications/{id}:
+    get:
+      operationId: getApplication
+      tags: [applications]
+      summary: Get application by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Application
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Application"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateApplication
+      tags: [applications]
+      summary: Update application status (mentor/admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApplicationUpdate"
+      responses:
+        "200":
+          description: Updated application
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Application"
+
+  /applications/{id}/withdraw:
+    post:
+      operationId: withdrawApplication
+      tags: [applications]
+      summary: Withdraw application (student)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Withdrawn application
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Application"
+
+  # ─── CONTRIBUTIONS ────────────────────────────────────────────────────────
+  /contributions:
+    get:
+      operationId: listContributions
+      tags: [contributions]
+      summary: List contributions
+      parameters:
+        - name: studentId
+          in: query
+          schema:
+            type: string
+        - name: projectId
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, approved, rejected]
+      responses:
+        "200":
+          description: List of contributions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Contribution"
+    post:
+      operationId: createContribution
+      tags: [contributions]
+      summary: Submit a contribution (student)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContributionInput"
+      responses:
+        "201":
+          description: Created contribution
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Contribution"
+
+  /contributions/{id}:
+    get:
+      operationId: getContribution
+      tags: [contributions]
+      summary: Get contribution by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Contribution
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Contribution"
+        "404":
+          description: Not found
+
+  /contributions/{id}/review:
+    post:
+      operationId: reviewContribution
+      tags: [contributions]
+      summary: Approve or reject contribution and award points (mentor)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContributionReview"
+      responses:
+        "200":
+          description: Reviewed contribution
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Contribution"
+
+  # ─── POINTS ───────────────────────────────────────────────────────────────
+  /points/leaderboard:
+    get:
+      operationId: getLeaderboard
+      tags: [points]
+      summary: Get top students by points
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: Leaderboard entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LeaderboardEntry"
+
+  /points/transactions:
+    get:
+      operationId: listPointTransactions
+      tags: [points]
+      summary: List point transactions for current user
+      responses:
+        "200":
+          description: Point transactions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PointTransaction"
+
+  /points/award:
+    post:
+      operationId: awardPoints
+      tags: [points]
+      summary: Manually award points (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PointAward"
+      responses:
+        "201":
+          description: Created transaction
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PointTransaction"
+
+  # ─── GITHUB ───────────────────────────────────────────────────────────────
+  /github/activity/{username}:
+    get:
+      operationId: getGithubActivity
+      tags: [github]
+      summary: Fetch GitHub public activity for a user
+      parameters:
+        - name: username
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: GitHub activity
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GithubActivity"
+
+  /github/verify-pr:
+    post:
+      operationId: verifyGithubPr
+      tags: [github]
+      summary: Verify a GitHub PR exists and get metadata
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GithubPrVerify"
+      responses:
+        "200":
+          description: PR metadata
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GithubPrInfo"
+
+  # ─── ADMIN ────────────────────────────────────────────────────────────────
+  /admin/stats:
+    get:
+      operationId: getAdminStats
+      tags: [admin]
+      summary: Get platform-wide statistics (admin only)
+      responses:
+        "200":
+          description: Admin stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminStats"
+
+  /admin/users:
+    get:
+      operationId: listAdminUsers
+      tags: [admin]
+      summary: List all users with filters (admin only)
+      parameters:
+        - name: role
+          in: query
+          schema:
+            type: string
+            enum: [student, mentor, admin]
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+      responses:
+        "200":
+          description: Paginated users
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginatedUsers"
+
+  /admin/users/{id}/role:
+    patch:
+      operationId: updateUserRole
+      tags: [admin]
+      summary: Change a user's role (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RoleUpdate"
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /admin/users/{id}/ban:
+    post:
+      operationId: toggleUserBan
+      tags: [admin]
+      summary: Ban or unban a user (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /admin/program:
+    get:
+      operationId: getProgramConfig
+      tags: [admin]
+      summary: Get program configuration (dates, settings)
+      responses:
+        "200":
+          description: Program config
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProgramConfig"
+    patch:
+      operationId: updateProgramConfig
+      tags: [admin]
+      summary: Update program configuration (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProgramConfigUpdate"
+      responses:
+        "200":
+          description: Updated config
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProgramConfig"
+
+  # ─── FILES ────────────────────────────────────────────────────────────────
+  /files/upload-url:
+    post:
+      operationId: getUploadUrl
+      tags: [files]
+      summary: Get a signed URL for file upload
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UploadUrlRequest"
+      responses:
+        "200":
+          description: Signed upload URL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadUrlResponse"
+
+# ─── COMPONENTS ────────────────────────────────────────────────────────────────
 components:
   schemas:
     HealthStatus:
       type: object
+      required: [status]
       properties:
         status:
           type: string
-      required:
-        - status
 
+    # ── User ──
+    User:
+      type: object
+      required: [id, email, name, role, points, createdAt]
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+        name:
+          type: string
+        role:
+          type: string
+          enum: [student, mentor, admin]
+        points:
+          type: integer
+        avatar:
+          type: ["string", "null"]
+        bio:
+          type: ["string", "null"]
+        githubUsername:
+          type: ["string", "null"]
+        skills:
+          type: array
+          items:
+            type: string
+        resumeUrl:
+          type: ["string", "null"]
+        university:
+          type: ["string", "null"]
+        yearOfStudy:
+          type: ["integer", "null"]
+        isBanned:
+          type: boolean
+        createdAt:
+          type: string
+
+    UserInput:
+      type: object
+      required: [email, name, firebaseUid]
+      properties:
+        email:
+          type: string
+        name:
+          type: string
+        firebaseUid:
+          type: string
+        avatar:
+          type: string
+        role:
+          type: string
+          enum: [student, mentor]
+
+    UserUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        bio:
+          type: string
+        githubUsername:
+          type: string
+        skills:
+          type: array
+          items:
+            type: string
+        resumeUrl:
+          type: string
+        university:
+          type: string
+        yearOfStudy:
+          type: integer
+
+    UserStats:
+      type: object
+      required: [userId, totalPoints, rank, contributionsCount, applicationsCount, approvedContributions]
+      properties:
+        userId:
+          type: string
+        totalPoints:
+          type: integer
+        rank:
+          type: integer
+        contributionsCount:
+          type: integer
+        approvedContributions:
+          type: integer
+        applicationsCount:
+          type: integer
+        acceptedApplications:
+          type: integer
+        recentActivity:
+          type: array
+          items:
+            $ref: "#/components/schemas/ActivityItem"
+
+    ActivityItem:
+      type: object
+      required: [type, description, createdAt]
+      properties:
+        type:
+          type: string
+        description:
+          type: string
+        points:
+          type: ["integer", "null"]
+        createdAt:
+          type: string
+
+    # ── Organization ──
+    Organization:
+      type: object
+      required: [id, name, description, contactEmail, status, createdAt]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        website:
+          type: ["string", "null"]
+        logoUrl:
+          type: ["string", "null"]
+        contactEmail:
+          type: string
+        status:
+          type: string
+          enum: [pending, approved, rejected]
+        mentorIds:
+          type: array
+          items:
+            type: string
+        tags:
+          type: array
+          items:
+            type: string
+        projectCount:
+          type: integer
+        createdAt:
+          type: string
+
+    OrganizationInput:
+      type: object
+      required: [name, description, contactEmail]
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        website:
+          type: string
+        logoUrl:
+          type: string
+        contactEmail:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+
+    OrganizationUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        website:
+          type: string
+        logoUrl:
+          type: string
+        contactEmail:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+
+    ApprovalAction:
+      type: object
+      required: [action]
+      properties:
+        action:
+          type: string
+          enum: [approved, rejected]
+        reason:
+          type: string
+
+    # ── Project ──
+    Project:
+      type: object
+      required: [id, orgId, title, description, difficulty, status, slots, createdAt]
+      properties:
+        id:
+          type: string
+        orgId:
+          type: string
+        orgName:
+          type: ["string", "null"]
+        orgLogoUrl:
+          type: ["string", "null"]
+        title:
+          type: string
+        description:
+          type: string
+        techStack:
+          type: array
+          items:
+            type: string
+        tags:
+          type: array
+          items:
+            type: string
+        difficulty:
+          type: string
+          enum: [easy, medium, hard]
+        slots:
+          type: integer
+        acceptedCount:
+          type: integer
+        status:
+          type: string
+          enum: [draft, open, closed]
+        isFeatured:
+          type: boolean
+        githubRepo:
+          type: ["string", "null"]
+        mentorId:
+          type: string
+        mentorName:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    ProjectInput:
+      type: object
+      required: [orgId, title, description, difficulty, slots]
+      properties:
+        orgId:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        techStack:
+          type: array
+          items:
+            type: string
+        tags:
+          type: array
+          items:
+            type: string
+        difficulty:
+          type: string
+          enum: [easy, medium, hard]
+        slots:
+          type: integer
+        status:
+          type: string
+          enum: [draft, open, closed]
+        githubRepo:
+          type: string
+
+    ProjectUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        techStack:
+          type: array
+          items:
+            type: string
+        tags:
+          type: array
+          items:
+            type: string
+        difficulty:
+          type: string
+          enum: [easy, medium, hard]
+        slots:
+          type: integer
+        status:
+          type: string
+          enum: [draft, open, closed]
+        githubRepo:
+          type: string
+
+    # ── Application ──
+    Application:
+      type: object
+      required: [id, studentId, projectId, status, createdAt]
+      properties:
+        id:
+          type: string
+        studentId:
+          type: string
+        studentName:
+          type: ["string", "null"]
+        studentAvatar:
+          type: ["string", "null"]
+        projectId:
+          type: string
+        projectTitle:
+          type: ["string", "null"]
+        orgName:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [pending, under_review, accepted, rejected, withdrawn]
+        coverLetter:
+          type: string
+        proposalUrl:
+          type: ["string", "null"]
+        githubRepoUrl:
+          type: ["string", "null"]
+        reviewNote:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    ApplicationInput:
+      type: object
+      required: [projectId, coverLetter]
+      properties:
+        projectId:
+          type: string
+        coverLetter:
+          type: string
+        proposalUrl:
+          type: string
+        githubRepoUrl:
+          type: string
+
+    ApplicationUpdate:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [under_review, accepted, rejected]
+        reviewNote:
+          type: string
+
+    # ── Contribution ──
+    Contribution:
+      type: object
+      required: [id, studentId, projectId, prUrl, title, status, createdAt]
+      properties:
+        id:
+          type: string
+        studentId:
+          type: string
+        studentName:
+          type: ["string", "null"]
+        studentAvatar:
+          type: ["string", "null"]
+        projectId:
+          type: string
+        projectTitle:
+          type: ["string", "null"]
+        prUrl:
+          type: string
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [pending, approved, rejected]
+        pointsAwarded:
+          type: ["integer", "null"]
+        reviewNote:
+          type: ["string", "null"]
+        prMerged:
+          type: boolean
+        createdAt:
+          type: string
+
+    ContributionInput:
+      type: object
+      required: [projectId, prUrl, title]
+      properties:
+        projectId:
+          type: string
+        prUrl:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+
+    ContributionReview:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [approved, rejected]
+        pointsAwarded:
+          type: integer
+        reviewNote:
+          type: string
+
+    # ── Points ──
+    PointTransaction:
+      type: object
+      required: [id, userId, amount, reason, createdAt]
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        amount:
+          type: integer
+        reason:
+          type: string
+        contributionId:
+          type: ["string", "null"]
+        awardedBy:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    LeaderboardEntry:
+      type: object
+      required: [rank, userId, name, points, contributionsCount]
+      properties:
+        rank:
+          type: integer
+        userId:
+          type: string
+        name:
+          type: string
+        avatar:
+          type: ["string", "null"]
+        points:
+          type: integer
+        contributionsCount:
+          type: integer
+        githubUsername:
+          type: ["string", "null"]
+        university:
+          type: ["string", "null"]
+
+    PointAward:
+      type: object
+      required: [userId, amount, reason]
+      properties:
+        userId:
+          type: string
+        amount:
+          type: integer
+        reason:
+          type: string
+
+    # ── GitHub ──
+    GithubActivity:
+      type: object
+      required: [username, totalCommits, totalPRs, totalRepos, recentEvents]
+      properties:
+        username:
+          type: string
+        totalCommits:
+          type: integer
+        totalPRs:
+          type: integer
+        totalRepos:
+          type: integer
+        followers:
+          type: integer
+        recentEvents:
+          type: array
+          items:
+            $ref: "#/components/schemas/GithubEvent"
+
+    GithubEvent:
+      type: object
+      required: [type, repo, createdAt]
+      properties:
+        type:
+          type: string
+        repo:
+          type: string
+        description:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    GithubPrVerify:
+      type: object
+      required: [prUrl]
+      properties:
+        prUrl:
+          type: string
+
+    GithubPrInfo:
+      type: object
+      required: [title, state, merged, url]
+      properties:
+        title:
+          type: string
+        state:
+          type: string
+        merged:
+          type: boolean
+        url:
+          type: string
+        author:
+          type: ["string", "null"]
+        additions:
+          type: integer
+        deletions:
+          type: integer
+
+    # ── Admin ──
+    AdminStats:
+      type: object
+      required: [totalUsers, totalStudents, totalMentors, totalOrgs, totalProjects, totalApplications, totalContributions, totalPointsAwarded, pendingOrgs, pendingApplications]
+      properties:
+        totalUsers:
+          type: integer
+        totalStudents:
+          type: integer
+        totalMentors:
+          type: integer
+        totalOrgs:
+          type: integer
+        totalProjects:
+          type: integer
+        totalApplications:
+          type: integer
+        totalContributions:
+          type: integer
+        totalPointsAwarded:
+          type: integer
+        pendingOrgs:
+          type: integer
+        pendingApplications:
+          type: integer
+        recentSignups:
+          type: integer
+
+    PaginatedUsers:
+      type: object
+      required: [users, total, page, pageSize]
+      properties:
+        users:
+          type: array
+          items:
+            $ref: "#/components/schemas/User"
+        total:
+          type: integer
+        page:
+          type: integer
+        pageSize:
+          type: integer
+
+    RoleUpdate:
+      type: object
+      required: [role]
+      properties:
+        role:
+          type: string
+          enum: [student, mentor, admin]
+
+    # ── Program Config ──
+    ProgramConfig:
+      type: object
+      required: [id, programName, startDate, endDate, applicationDeadline, isActive]
+      properties:
+        id:
+          type: string
+        programName:
+          type: string
+        tagline:
+          type: string
+        startDate:
+          type: string
+        endDate:
+          type: string
+        applicationDeadline:
+          type: string
+        isActive:
+          type: boolean
+        maxApplicationsPerStudent:
+          type: integer
+        pointsPerMergedPR:
+          type: integer
+        bonusPointsForFirstContribution:
+          type: integer
+
+    ProgramConfigUpdate:
+      type: object
+      properties:
+        programName:
+          type: string
+        tagline:
+          type: string
+        startDate:
+          type: string
+        endDate:
+          type: string
+        applicationDeadline:
+          type: string
+        isActive:
+          type: boolean
+        maxApplicationsPerStudent:
+          type: integer
+        pointsPerMergedPR:
+          type: integer
+        bonusPointsForFirstContribution:
+          type: integer
+
+    # ── Files ──
+    UploadUrlRequest:
+      type: object
+      required: [fileName, fileType, purpose]
+      properties:
+        fileName:
+          type: string
+        fileType:
+          type: string
+        purpose:
+          type: string
+          enum: [resume, logo, proposal]
+
+    UploadUrlResponse:
+      type: object
+      required: [uploadUrl, publicUrl]
+      properties:
+        uploadUrl:
+          type: string
+        publicUrl:
+          type: string
+        expiresAt:
+          type: string
