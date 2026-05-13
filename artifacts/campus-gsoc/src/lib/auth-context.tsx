@@ -11,6 +11,8 @@ interface AuthContextType {
   signIn: () => Promise<void>;
   signOut: () => Promise<void>;
   role: string | null;
+  needsOnboarding: boolean;
+  refetchUser: () => void;
 }
 
 const AuthContext = createContext<AuthContextType>({
@@ -20,6 +22,8 @@ const AuthContext = createContext<AuthContextType>({
   signIn: async () => {},
   signOut: async () => {},
   role: null,
+  needsOnboarding: false,
+  refetchUser: () => {},
 });
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -31,8 +35,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     query: {
       enabled: !!currentUser,
       retry: false,
-      staleTime: 60_000,
-    },
+      // staleTime handled globally in QueryClient
+    } as any,
   });
 
   // Stable refs so the effect never needs them as deps (prevents infinite loop)
@@ -84,6 +88,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setCurrentUser(null);
   };
 
+  // A user needs onboarding if they're signed in, DB user loaded, but haven't set their university yet
+  const needsOnboarding = !!(currentUser && !isLoading && dbUser && !dbUser.university);
+
   return (
     <AuthContext.Provider
       value={{
@@ -93,6 +100,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         signIn,
         signOut,
         role: dbUser?.role ?? null,
+        needsOnboarding,
+        refetchUser: refetchUserRef.current,
       }}
     >
       {children}

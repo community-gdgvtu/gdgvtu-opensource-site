@@ -17,6 +17,8 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  AdminEmailInput,
+  AdminEmailResult,
   AdminStats,
   Application,
   ApplicationInput,
@@ -3242,6 +3244,92 @@ export const useUpdateProgramConfig = <
   TContext
 > => {
   return useMutation(getUpdateProgramConfigMutationOptions(options));
+};
+
+/**
+ * @summary Send a broadcast email to a group of users (admin only)
+ */
+export const getSendAdminEmailUrl = () => {
+  return `/api/admin/emails/send`;
+};
+
+export const sendAdminEmail = async (
+  adminEmailInput: AdminEmailInput,
+  options?: RequestInit,
+): Promise<AdminEmailResult> => {
+  return customFetch<AdminEmailResult>(getSendAdminEmailUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(adminEmailInput),
+  });
+};
+
+export const getSendAdminEmailMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof sendAdminEmail>>,
+    TError,
+    { data: BodyType<AdminEmailInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof sendAdminEmail>>,
+  TError,
+  { data: BodyType<AdminEmailInput> },
+  TContext
+> => {
+  const mutationKey = ["sendAdminEmail"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof sendAdminEmail>>,
+    { data: BodyType<AdminEmailInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return sendAdminEmail(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SendAdminEmailMutationResult = NonNullable<
+  Awaited<ReturnType<typeof sendAdminEmail>>
+>;
+export type SendAdminEmailMutationBody = BodyType<AdminEmailInput>;
+export type SendAdminEmailMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Send a broadcast email to a group of users (admin only)
+ */
+export const useSendAdminEmail = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof sendAdminEmail>>,
+    TError,
+    { data: BodyType<AdminEmailInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof sendAdminEmail>>,
+  TError,
+  { data: BodyType<AdminEmailInput> },
+  TContext
+> => {
+  return useMutation(getSendAdminEmailMutationOptions(options));
 };
 
 /**

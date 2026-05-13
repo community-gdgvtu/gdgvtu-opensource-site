@@ -2,9 +2,10 @@ import { Switch, Route, Router as WouterRouter, useLocation } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { AuthProvider } from "@/lib/auth-context";
+import { AuthProvider, useAuthContext } from "@/lib/auth-context";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
+import { OnboardingModal } from "@/components/onboarding-modal";
 import Home from "@/pages/home";
 import Login from "@/pages/login";
 import Projects from "@/pages/projects";
@@ -55,9 +56,8 @@ function AppRoutes() {
 }
 
 function LayoutWrapper() {
-  // Use Wouter's useLocation — not window.location — so navbar/footer
-  // re-renders correctly on client-side navigation
-  const [location] = useLocation();
+  const [location, navigate] = useLocation();
+  const { needsOnboarding, refetchUser } = useAuthContext();
 
   const showNavbar = !NO_NAVBAR_PATHS.some(
     (p) => location === p || location.startsWith(p + "/"),
@@ -66,11 +66,17 @@ function LayoutWrapper() {
     (p) => location === p || location.startsWith(p + "/"),
   );
 
+  const handleOnboardingComplete = async () => {
+    await refetchUser();
+    navigate("/dashboard");
+  };
+
   return (
     <>
       {showNavbar && <Navbar />}
       <AppRoutes />
       {showFooter && <Footer />}
+      {needsOnboarding && <OnboardingModal onComplete={handleOnboardingComplete} />}
     </>
   );
 }

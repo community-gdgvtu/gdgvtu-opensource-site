@@ -45,6 +45,7 @@ export const UpdateMeBody = zod.object({
   resumeUrl: zod.string().optional(),
   university: zod.string().optional(),
   yearOfStudy: zod.number().optional(),
+  role: zod.enum(["student", "mentor"]).optional(),
 });
 
 export const UpdateMeResponse = zod.object({
@@ -851,6 +852,22 @@ export const UpdateProgramConfigResponse = zod.object({
   maxApplicationsPerStudent: zod.number().optional(),
   pointsPerMergedPR: zod.number().optional(),
   bonusPointsForFirstContribution: zod.number().optional(),
+});
+
+/**
+ * @summary Send a broadcast email to a group of users (admin only)
+ */
+export const SendAdminEmailBody = zod.object({
+  recipients: zod.enum(["all", "students", "mentors"]),
+  subject: zod.string(),
+  body: zod.string(),
+  previewTo: zod.string().optional(),
+});
+
+export const SendAdminEmailResponse = zod.object({
+  sent: zod.number(),
+  skipped: zod.number(),
+  recipients: zod.string(),
 });
 
 /**

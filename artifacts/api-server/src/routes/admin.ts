@@ -21,7 +21,10 @@ import {
   GetProgramConfigResponse,
   UpdateProgramConfigBody,
   UpdateProgramConfigResponse,
+  SendAdminEmailBody,
+  SendAdminEmailResponse,
 } from "@workspace/api-zod";
+import { sendAdminBroadcastEmail } from "../lib/email";
 
 const router = Router();
 
@@ -163,6 +166,48 @@ router.patch("/admin/program", requireAuth, requireRole("admin"), async (req, re
     .returning();
 
   res.json(UpdateProgramConfigResponse.parse({ ...updated!, createdAt: updated!.createdAt.toISOString() }));
+});
+
+// POST /admin/emails/send — broadcast email to a group of users
+router.post("/admin/emails/send", requireAuth, requireRole("admin"), async (req, res): Promise<void> => {
+  const parsed = SendAdminEmailBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  const { recipients, subject, body, previewTo } = parsed.data;
+
+  // If a preview address was provided, just send to that one and return
+  if (previewTo) {
+    sendAdminBroadcastEmail(previewTo, `[PREVIEW] ${subject}`, body).catch(() => {});
+    res.json(SendAdminEmailResponse.parse({ sent: 0, skipped: 0, recipients }));
+    return;
+  }
+
+  let users = await db
+    .select({ id: usersTable.id, email: usersTable.email, name: usersTable.name, role: usersTable.role, isBanned: usersTable.isBanned })
+    .from(usersTable);
+
+  if (recipients === "students") users = users.filter((u) => u.role === "student");
+  else if (recipients === "mentors") users = users.filter((u) => u.role === "mentor");
+
+  const eligible = users.filter((u) => !u.isBanned && u.email);
+
+  let sent = 0;
+  let skipped = 0;
+
+  // Fire sends concurrently in batches of 10 to avoid overwhelming SMTP
+  for (let i = 0; i < eligible.length; i += 10) {
+    const batch = eligible.slice(i, i + 10);
+    const results = await Promise.allSettled(
+      batch.map((u) => sendAdminBroadcastEmail(u.email, subject, body))
+    );
+    sent += results.filter((r) => r.status === "fulfilled").length;
+    skipped += results.filter((r) => r.status === "rejected").length;
+  }
+
+  res.json(SendAdminEmailResponse.parse({ sent, skipped, recipients }));
 });
 
 export default router;

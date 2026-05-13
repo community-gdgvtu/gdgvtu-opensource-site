@@ -55,6 +55,14 @@ export interface UserInput {
   role?: UserInputRole;
 }
 
+export type UserUpdateRole =
+  (typeof UserUpdateRole)[keyof typeof UserUpdateRole];
+
+export const UserUpdateRole = {
+  student: "student",
+  mentor: "mentor",
+} as const;
+
 export interface UserUpdate {
   name?: string;
   bio?: string;
@@ -63,6 +71,7 @@ export interface UserUpdate {
   resumeUrl?: string;
   university?: string;
   yearOfStudy?: number;
+  role?: UserUpdateRole;
 }
 
 export interface ActivityItem {
@@ -411,6 +420,28 @@ export interface GithubPrInfo {
   author?: string | null;
   additions?: number;
   deletions?: number;
+}
+
+export type AdminEmailInputRecipients =
+  (typeof AdminEmailInputRecipients)[keyof typeof AdminEmailInputRecipients];
+
+export const AdminEmailInputRecipients = {
+  all: "all",
+  students: "students",
+  mentors: "mentors",
+} as const;
+
+export interface AdminEmailInput {
+  recipients: AdminEmailInputRecipients;
+  subject: string;
+  body: string;
+  previewTo?: string;
+}
+
+export interface AdminEmailResult {
+  sent: number;
+  skipped: number;
+  recipients: string;
 }
 
 export interface AdminStats {

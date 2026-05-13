@@ -5,6 +5,7 @@
  * Campus Summer of Code API
  * OpenAPI spec version: 0.1.0
  */
+import type { UserUpdateRole } from "./userUpdateRole";
 
 export interface UserUpdate {
   name?: string;
@@ -14,4 +15,5 @@ export interface UserUpdate {
   resumeUrl?: string;
   university?: string;
   yearOfStudy?: number;
+  role?: UserUpdateRole;
 }

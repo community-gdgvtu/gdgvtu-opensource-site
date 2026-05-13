@@ -186,6 +186,24 @@ export async function sendApplicationStatusEmail(
   await send(to, `${cfg.emoji} CSoC 2026: ${cfg.headline}`, baseTemplate(body));
 }
 
+export async function sendAdminBroadcastEmail(
+  to: string,
+  subject: string,
+  bodyHtml: string,
+): Promise<void> {
+  const body = `
+    <div style="margin-bottom:8px;">
+      ${bodyHtml}
+    </div>
+    <div style="margin-top:28px;padding-top:20px;border-top:1px solid #e2e8f0;text-align:center;">
+      <a href="${APP_URL}/dashboard" style="display:inline-block;background:#1a73e8;color:#fff;text-decoration:none;font-weight:600;font-size:14px;padding:13px 32px;border-radius:10px;">
+        View Dashboard →
+      </a>
+    </div>
+  `;
+  await send(to, subject, baseTemplate(body));
+}
+
 export async function sendContributionReviewEmail(
   to: string,
   name: string,

@@ -7,6 +7,9 @@
  */
 
 export * from "./activityItem";
+export * from "./adminEmailInput";
+export * from "./adminEmailInputRecipients";
+export * from "./adminEmailResult";
 export * from "./adminStats";
 export * from "./application";
 export * from "./applicationInput";
@@ -67,3 +70,4 @@ export * from "./userInputRole";
 export * from "./userRole";
 export * from "./userStats";
 export * from "./userUpdate";
+export * from "./userUpdateRole";
