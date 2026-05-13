@@ -1,4 +1,4 @@
-import { Switch, Route, Router as WouterRouter } from "wouter";
+import { Switch, Route, Router as WouterRouter, useLocation } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -24,7 +24,8 @@ const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       retry: 1,
-      staleTime: 30_000,
+      staleTime: 60_000,
+      refetchOnWindowFocus: false,
     },
   },
 });
@@ -54,15 +55,15 @@ function AppRoutes() {
 }
 
 function LayoutWrapper() {
-  const path = window.location.pathname;
-  const base = import.meta.env.BASE_URL.replace(/\/$/, "");
-  const relativePath = base ? path.replace(base, "") : path;
+  // Use Wouter's useLocation — not window.location — so navbar/footer
+  // re-renders correctly on client-side navigation
+  const [location] = useLocation();
 
   const showNavbar = !NO_NAVBAR_PATHS.some(
-    (p) => relativePath === p || relativePath.startsWith(p + "/"),
+    (p) => location === p || location.startsWith(p + "/"),
   );
   const showFooter = !NO_FOOTER_PATHS.some(
-    (p) => relativePath === p || relativePath.startsWith(p + "/"),
+    (p) => location === p || location.startsWith(p + "/"),
   );
 
   return (

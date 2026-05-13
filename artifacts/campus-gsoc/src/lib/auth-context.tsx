@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import { User as FirebaseUser, onAuthStateChanged } from "firebase/auth";
 import { auth, signInWithGoogle, signOutUser } from "./firebase";
 import { setAuthTokenGetter } from "@workspace/api-client-react";
@@ -31,11 +31,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     query: {
       enabled: !!currentUser,
       retry: false,
-    }
+      staleTime: 60_000,
+    },
   });
 
+  // Stable refs so the effect never needs them as deps (prevents infinite loop)
+  const createUserRef = useRef(createUser);
+  const refetchUserRef = useRef(refetchUser);
+  createUserRef.current = createUser;
+  refetchUserRef.current = refetchUser;
+
   useEffect(() => {
-    // Setup API client auth token getter
     setAuthTokenGetter(async () => {
       if (auth.currentUser) {
         return auth.currentUser.getIdToken();
@@ -45,27 +51,29 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       setCurrentUser(user);
+
       if (user) {
-        // Sync user to DB
         try {
-          await createUser.mutateAsync({
+          await createUserRef.current.mutateAsync({
             data: {
-              email: user.email || "",
-              name: user.displayName || "",
+              email: user.email ?? "",
+              name: user.displayName ?? "",
               firebaseUid: user.uid,
-              avatar: user.photoURL || undefined,
-            }
+              avatar: user.photoURL ?? undefined,
+            },
           });
-          await refetchUser();
-        } catch (error) {
-          console.error("Failed to sync user", error);
+          await refetchUserRef.current();
+        } catch {
+          // User already exists or sync failed — non-fatal, refetch anyway
+          await refetchUserRef.current().catch(() => {});
         }
       }
+
       setIsLoading(false);
     });
 
     return () => unsubscribe();
-  }, [createUser, refetchUser]);
+  }, []); // Empty deps — only subscribe once on mount
 
   const signIn = async () => {
     await signInWithGoogle();
@@ -73,6 +81,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signOut = async () => {
     await signOutUser();
+    setCurrentUser(null);
   };
 
   return (

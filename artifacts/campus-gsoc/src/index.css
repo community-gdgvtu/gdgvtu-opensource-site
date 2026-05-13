@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Roboto:wght@300;400;500;700&family=Roboto+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Roboto:wght@300;400;500;700&family=Roboto+Mono:wght@400;500&display=swap');
 @import "tailwindcss";
 @import "tw-animate-css";
 @plugin "@tailwindcss/typography";
@@ -123,7 +123,7 @@
   --chart-4: 158 50% 47%;
   --chart-5: 280 60% 60%;
 
-  --app-font-sans: 'Google Sans', 'Roboto', sans-serif;
+  --app-font-sans: 'Google Sans', 'Plus Jakarta Sans', 'Roboto', sans-serif;
   --app-font-serif: Georgia, serif;
   --app-font-mono: 'Roboto Mono', monospace;
   --radius: 0.5rem;
